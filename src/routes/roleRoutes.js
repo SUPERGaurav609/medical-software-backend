@@ -6,11 +6,11 @@ import {
   updateRole,
   updateRolePermissions,
 } from '../controllers/roleController.js'
-import { protect, requireRole } from '../middlewares/authMiddleware.js'
+import { protect, requireModulePermission } from '../middlewares/authMiddleware.js'
 
 const router = Router()
 
-router.use(protect, requireRole('Admin'))
+router.use(protect, requireModulePermission('roles'))
 
 router.get('/', getRoles)
 router.post('/', createRole)

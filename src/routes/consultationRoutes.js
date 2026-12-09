@@ -5,11 +5,11 @@ import {
   getConsultations,
   updateConsultation,
 } from '../controllers/consultationController.js'
-import { protect, requireRole } from '../middlewares/authMiddleware.js'
+import { protect, requireModulePermission } from '../middlewares/authMiddleware.js'
 
 const router = Router()
 
-router.use(protect, requireRole('Admin'))
+router.use(protect, requireModulePermission('consultations'))
 
 router.get('/', getConsultations)
 router.post('/', createConsultation)

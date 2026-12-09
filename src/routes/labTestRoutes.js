@@ -6,11 +6,11 @@ import {
   toggleLabTestStatus,
   updateLabTest,
 } from '../controllers/labTestController.js'
-import { protect, requireRole } from '../middlewares/authMiddleware.js'
+import { protect, requireModulePermission } from '../middlewares/authMiddleware.js'
 
 const router = Router()
 
-router.use(protect, requireRole('Admin'))
+router.use(protect, requireModulePermission('lab-catalog'))
 
 router.get('/', getLabTests)
 router.post('/', createLabTest)

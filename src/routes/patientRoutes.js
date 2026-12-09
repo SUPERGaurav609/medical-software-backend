@@ -2,18 +2,34 @@ import { Router } from 'express'
 import {
   createPatient,
   deletePatient,
+  getMyPatientProfile,
   getPatients,
+  updateMyPatientProfile,
   updatePatient,
 } from '../controllers/patientController.js'
-import { protect, requireRole } from '../middlewares/authMiddleware.js'
+import {
+  protect,
+  requireModulePermission,
+  requireRole,
+} from '../middlewares/authMiddleware.js'
+import { uploadProfileAvatar } from '../middlewares/uploadMiddleware.js'
 
 const router = Router()
 
-router.use(protect, requireRole('Admin'))
+router.get('/me', protect, requireRole('Patient', 'Admin'), getMyPatientProfile)
+router.put(
+  '/me',
+  protect,
+  requireRole('Patient', 'Admin'),
+  uploadProfileAvatar,
+  updateMyPatientProfile,
+)
+
+router.use(protect, requireModulePermission('patients'))
 
 router.get('/', getPatients)
-router.post('/', createPatient)
-router.put('/:id', updatePatient)
+router.post('/', uploadProfileAvatar, createPatient)
+router.put('/:id', uploadProfileAvatar, updatePatient)
 router.delete('/:id', deletePatient)
 
 export default router

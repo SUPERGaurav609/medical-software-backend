@@ -44,9 +44,15 @@ function sanitizeParameters(parameters) {
     .filter((p) => p.parameter && p.result && p.normalRange)
 }
 
-export async function getLabReports(_req, res, next) {
+export async function getLabReports(req, res, next) {
   try {
-    const docs = await LabReport.find().sort({ createdAt: -1 })
+    const filter = {}
+    if (req.user?.role === 'Patient' && req.user.fullName) {
+      const escaped = req.user.fullName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      filter.patientName = { $regex: new RegExp(`^${escaped}$`, 'i') }
+      filter.status = 'Published'
+    }
+    const docs = await LabReport.find(filter).sort({ createdAt: -1 })
     return res.status(200).json({
       success: true,
       labReports: docs.map(formatLabReport),
@@ -110,6 +116,13 @@ export async function updateLabReport(req, res, next) {
       return res.status(404).json({
         success: false,
         message: 'Lab report not found',
+      })
+    }
+
+    if (existing.status === 'Published' && req.user?.role !== 'Admin') {
+      return res.status(403).json({
+        success: false,
+        message: 'Published lab report is locked and cannot be modified',
       })
     }
 

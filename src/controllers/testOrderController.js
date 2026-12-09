@@ -1,4 +1,5 @@
 import { TestOrder } from '../models/TestOrder.js'
+import { recordAuditLog } from '../utils/auditLogger.js'
 
 const VALID_PRIORITIES = ['Normal', 'Urgent', 'Stat']
 const VALID_STAGES = [
@@ -33,9 +34,14 @@ async function generateUniqueCode() {
   return `ORD-${Date.now().toString().slice(-5)}`
 }
 
-export async function getTestOrders(_req, res, next) {
+export async function getTestOrders(req, res, next) {
   try {
-    const docs = await TestOrder.find().sort({ createdAt: -1 })
+    const query = {}
+    if (req.user?.role === 'Patient') {
+      const escapedName = (req.user.name || '').trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      query.patientName = { $regex: new RegExp(`^${escapedName}$`, 'i') }
+    }
+    const docs = await TestOrder.find(query).sort({ createdAt: -1 })
     return res.status(200).json({
       success: true,
       testOrders: docs.map(formatTestOrder),
@@ -66,6 +72,17 @@ export async function createTestOrder(req, res, next) {
       orderDate: orderDate || new Date().toISOString().slice(0, 10),
       priority: VALID_PRIORITIES.includes(priority) ? priority : 'Normal',
       status: VALID_STAGES.includes(status) ? status : 'Requested',
+    })
+
+    await recordAuditLog({
+      eventType: 'TEST_ORDER_CREATED',
+      actor: req.user?.fullName || created.doctorName,
+      role: req.user?.role || 'Doctor',
+      action: `Ordered ${created.testName} (${created.orderCode}) for ${created.patientName}`,
+      module: 'Test Orders',
+      ipAddress: req.ip,
+      severity: 'Info',
+      details: `Priority: ${created.priority}`,
     })
 
     return res.status(201).json({

@@ -7,9 +7,39 @@ const doctorSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
+    userId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
+    email: {
+      type: String,
+      default: '',
+      lowercase: true,
+      trim: true,
+    },
+    phone: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    avatarUrl: {
+      type: String,
+      default: '',
+    },
     department: {
       type: String,
       required: true,
+      trim: true,
+    },
+    hospitalId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Hospital',
+      default: null,
+    },
+    hospitalName: {
+      type: String,
+      default: '',
       trim: true,
     },
     specialization: {
@@ -41,6 +71,24 @@ const doctorSchema = new mongoose.Schema(
       type: String,
       enum: ['Active', 'Inactive'],
       default: 'Active',
+    },
+    queueDelayMinutes: {
+      type: Number,
+      default: 0,
+    },
+    queueStatusReason: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    queueDate: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    queueUpdatedAt: {
+      type: Date,
+      default: null,
     },
   },
   { timestamps: true },

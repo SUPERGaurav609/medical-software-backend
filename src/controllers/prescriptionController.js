@@ -1,4 +1,5 @@
 import { Prescription } from '../models/Prescription.js'
+import { recordAuditLog } from '../utils/auditLogger.js'
 
 function formatPrescription(doc) {
   return {
@@ -37,9 +38,17 @@ function sanitizeMedicines(medicines) {
     .filter((m) => m.name && m.dosage && m.duration)
 }
 
-export async function getPrescriptions(_req, res, next) {
+export async function getPrescriptions(req, res, next) {
   try {
-    const docs = await Prescription.find().sort({ createdAt: -1 })
+    const filter = {}
+    if (req.user?.role === 'Patient' && req.user.fullName) {
+      const escaped = req.user.fullName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      filter.patientName = { $regex: new RegExp(`^${escaped}$`, 'i') }
+    } else if (req.user?.role === 'Doctor' && req.user.fullName) {
+      const escaped = req.user.fullName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      filter.doctorName = { $regex: new RegExp(`^${escaped}$`, 'i') }
+    }
+    const docs = await Prescription.find(filter).sort({ createdAt: -1 })
     return res.status(200).json({
       success: true,
       prescriptions: docs.map(formatPrescription),
@@ -76,6 +85,17 @@ export async function createPrescription(req, res, next) {
       date: date || new Date().toISOString().slice(0, 10),
       medicines: cleanedMedicines,
       status: status === 'Dispensed' ? 'Dispensed' : 'Pending',
+    })
+
+    await recordAuditLog({
+      eventType: 'PRESCRIPTION_CREATED',
+      actor: req.user?.fullName || created.doctorName,
+      role: req.user?.role || 'Doctor',
+      action: `Generated prescription ${created.code} for ${created.patientName}`,
+      module: 'Prescriptions',
+      ipAddress: req.ip,
+      severity: 'Info',
+      details: `${cleanedMedicines.length} medicine(s) prescribed`,
     })
 
     return res.status(201).json({

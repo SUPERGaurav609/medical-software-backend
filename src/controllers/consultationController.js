@@ -1,4 +1,5 @@
 import { Consultation } from '../models/Consultation.js'
+import { recordAuditLog } from '../utils/auditLogger.js'
 
 function formatConsultation(doc) {
   return {
@@ -25,9 +26,17 @@ async function generateUniqueCode() {
   return `CON-${Date.now().toString().slice(-5)}`
 }
 
-export async function getConsultations(_req, res, next) {
+export async function getConsultations(req, res, next) {
   try {
-    const docs = await Consultation.find().sort({ createdAt: -1 })
+    const filter = {}
+    if (req.user?.role === 'Patient' && req.user.fullName) {
+      const escaped = req.user.fullName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      filter.patientName = { $regex: new RegExp(`^${escaped}$`, 'i') }
+    } else if (req.user?.role === 'Doctor' && req.user.fullName) {
+      const escaped = req.user.fullName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      filter.doctorName = { $regex: new RegExp(`^${escaped}$`, 'i') }
+    }
+    const docs = await Consultation.find(filter).sort({ createdAt: -1 })
     return res.status(200).json({
       success: true,
       consultations: docs.map(formatConsultation),
@@ -74,6 +83,17 @@ export async function createConsultation(req, res, next) {
       vitals: vitals?.trim() || 'BP: 120/80 mmHg | Pulse: 76 bpm',
       notes: notes?.trim() || '',
       status: status === 'Follow-up Due' ? 'Follow-up Due' : 'Completed',
+    })
+
+    await recordAuditLog({
+      eventType: 'CONSULTATION_CREATED',
+      actor: req.user?.fullName || created.doctorName,
+      role: req.user?.role || 'Doctor',
+      action: `Saved consultation ${created.code} for ${created.patientName}`,
+      module: 'Consultations',
+      ipAddress: req.ip,
+      severity: 'Info',
+      details: `Diagnosis: ${created.diagnosis}`,
     })
 
     return res.status(201).json({

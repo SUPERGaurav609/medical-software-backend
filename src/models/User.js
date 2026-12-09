@@ -39,6 +39,16 @@ const userSchema = new mongoose.Schema(
       default: 'Administration',
       trim: true,
     },
+    hospitalId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Hospital',
+      default: null,
+    },
+    hospitalName: {
+      type: String,
+      default: '',
+      trim: true,
+    },
     location: {
       type: String,
       default: 'Bhuj, Gujarat, India',
@@ -47,6 +57,10 @@ const userSchema = new mongoose.Schema(
     avatarUrl: {
       type: String,
       default: '',
+    },
+    permissions: {
+      type: mongoose.Schema.Types.Mixed,
+      default: null,
     },
     twoFactorEnabled: {
       type: Boolean,
@@ -82,8 +96,11 @@ userSchema.methods.toSafeObject = function toSafeObject() {
     role: this.role,
     designation: this.designation,
     department: this.department,
+    hospitalId: this.hospitalId ? this.hospitalId.toString() : null,
+    hospitalName: this.hospitalName || '',
     location: this.location,
     avatarUrl: this.avatarUrl,
+    permissions: this.permissions || null,
     twoFactorEnabled: this.twoFactorEnabled,
     status: this.status,
     lastLogin: this.lastLogin,

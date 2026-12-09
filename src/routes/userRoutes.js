@@ -6,15 +6,16 @@ import {
   toggleUserStatus,
   updateUser,
 } from '../controllers/userController.js'
-import { protect, requireRole } from '../middlewares/authMiddleware.js'
+import { protect, requireModulePermission } from '../middlewares/authMiddleware.js'
+import { uploadProfileAvatar } from '../middlewares/uploadMiddleware.js'
 
 const router = Router()
 
-router.use(protect, requireRole('Admin'))
+router.use(protect, requireModulePermission('users'))
 
 router.get('/', getUsers)
-router.post('/', createUser)
-router.put('/:id', updateUser)
+router.post('/', uploadProfileAvatar, createUser)
+router.put('/:id', uploadProfileAvatar, updateUser)
 router.patch('/:id/status', toggleUserStatus)
 router.delete('/:id', deleteUser)
 

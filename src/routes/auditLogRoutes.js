@@ -3,11 +3,11 @@ import {
   getAuditLogs,
   deleteAuditLog,
 } from '../controllers/auditLogController.js'
-import { protect, requireRole } from '../middlewares/authMiddleware.js'
+import { protect, requireModulePermission } from '../middlewares/authMiddleware.js'
 
 const router = Router()
 
-router.use(protect, requireRole('Admin'))
+router.use(protect, requireModulePermission('audit-logs'))
 
 router.get('/', getAuditLogs)
 router.delete('/:id', deleteAuditLog)

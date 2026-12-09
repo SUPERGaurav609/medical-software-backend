@@ -14,6 +14,21 @@ const patientSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
+    userId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
+    email: {
+      type: String,
+      default: '',
+      lowercase: true,
+      trim: true,
+    },
+    avatarUrl: {
+      type: String,
+      default: '',
+    },
     age: {
       type: Number,
       default: 25,

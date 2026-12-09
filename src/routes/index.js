@@ -8,6 +8,7 @@ import credentialsRoutes from './credentialsRoutes.js'
 import dashboardRoutes from './dashboardRoutes.js'
 import departmentRoutes from './departmentRoutes.js'
 import doctorRoutes from './doctorRoutes.js'
+import hospitalRoutes from './hospitalRoutes.js'
 import labReportRoutes from './labReportRoutes.js'
 import labTestRoutes from './labTestRoutes.js'
 import patientRoutes from './patientRoutes.js'
@@ -26,6 +27,7 @@ router.get('/health', (_req, res) => {
 router.use('/auth', authRoutes)
 router.use('/admin', adminProfileRoutes)
 router.use('/dashboard', dashboardRoutes)
+router.use('/hospitals', hospitalRoutes)
 router.use('/departments', departmentRoutes)
 router.use('/doctors', doctorRoutes)
 router.use('/lab-tests', labTestRoutes)
