@@ -59,10 +59,16 @@ export async function createConsultation(req, res, next) {
       status,
     } = req.body
 
+    const resolvedPatientName = patientName?.trim()
+    const resolvedDoctorName =
+      doctorName?.trim() || req.user?.fullName?.trim() || ''
+    const resolvedDepartment =
+      department?.trim() || req.user?.department?.trim() || 'General'
+
     if (
-      !patientName?.trim() ||
-      !doctorName?.trim() ||
-      !department?.trim() ||
+      !resolvedPatientName ||
+      !resolvedDoctorName ||
+      !resolvedDepartment ||
       !diagnosis?.trim()
     ) {
       return res.status(400).json({
@@ -75,9 +81,9 @@ export async function createConsultation(req, res, next) {
     const code = await generateUniqueCode()
     const created = await Consultation.create({
       code,
-      patientName: patientName.trim(),
-      doctorName: doctorName.trim(),
-      department: department.trim(),
+      patientName: resolvedPatientName,
+      doctorName: resolvedDoctorName,
+      department: resolvedDepartment,
       date: date || new Date().toISOString().slice(0, 10),
       diagnosis: diagnosis.trim(),
       vitals: vitals?.trim() || 'BP: 120/80 mmHg | Pulse: 76 bpm',
