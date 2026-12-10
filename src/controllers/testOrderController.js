@@ -15,8 +15,12 @@ const VALID_STAGES = [
 
 function formatTestOrder(doc, publishedKeys = null) {
   const key = `${(doc.patientName || '').trim().toLowerCase()}|${(doc.testName || '').trim().toLowerCase()}`
-  const hasPublishedReport =
-    doc.status === 'Published' || Boolean(publishedKeys?.has(key))
+  const reportPublished = Boolean(publishedKeys?.has(key))
+  const effectiveStatus = reportPublished
+    ? 'Published'
+    : doc.status === 'Published' && publishedKeys
+      ? 'Completed'
+      : doc.status
 
   return {
     id: doc._id.toString(),
@@ -28,8 +32,8 @@ function formatTestOrder(doc, publishedKeys = null) {
     labName: doc.labName || '',
     orderDate: doc.orderDate,
     priority: doc.priority,
-    status: hasPublishedReport ? 'Published' : doc.status,
-    hasPublishedReport,
+    status: effectiveStatus,
+    hasPublishedReport: reportPublished,
     createdAt: doc.createdAt,
   }
 }
