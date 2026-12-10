@@ -8,9 +8,30 @@ import apiRoutes from './routes/index.js'
 export function createApp() {
   const app = express()
 
+  const configuredOrigins = env.corsOrigin
+    .split(',')
+    .map((o) => o.trim().replace(/\/+$/, ''))
+    .filter(Boolean)
+  const allowedOrigins = new Set([
+    ...configuredOrigins,
+    'https://medical-software-frontend.vercel.app',
+    'http://localhost:5173',
+  ])
+
   app.use(
     cors({
-      origin: env.corsOrigin.split(',').map((o) => o.trim()),
+      origin(origin, callback) {
+        if (!origin) return callback(null, true)
+        const normalized = origin.replace(/\/+$/, '')
+        if (
+          allowedOrigins.has('*') ||
+          allowedOrigins.has(normalized) ||
+          normalized.endsWith('.vercel.app')
+        ) {
+          return callback(null, true)
+        }
+        return callback(new Error(`CORS blocked for origin: ${origin}`))
+      },
       credentials: true,
     }),
   )
