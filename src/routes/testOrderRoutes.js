@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import {
+  getAvailableLabs,
   getTestOrders,
   createTestOrder,
   updateTestOrder,
@@ -11,6 +12,7 @@ const router = Router()
 
 router.use(protect, requireModulePermission('test-orders'))
 
+router.get('/labs', getAvailableLabs)
 router.get('/', getTestOrders)
 router.post('/', createTestOrder)
 router.put('/:id', updateTestOrder)

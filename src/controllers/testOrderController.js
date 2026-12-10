@@ -1,4 +1,6 @@
+import { LabReport } from '../models/LabReport.js'
 import { TestOrder } from '../models/TestOrder.js'
+import { User } from '../models/User.js'
 import { recordAuditLog } from '../utils/auditLogger.js'
 
 const VALID_PRIORITIES = ['Normal', 'Urgent', 'Stat']
@@ -11,17 +13,49 @@ const VALID_STAGES = [
   'Published',
 ]
 
-function formatTestOrder(doc) {
+function formatTestOrder(doc, publishedKeys = null) {
+  const key = `${(doc.patientName || '').trim().toLowerCase()}|${(doc.testName || '').trim().toLowerCase()}`
+  const hasPublishedReport =
+    doc.status === 'Published' || Boolean(publishedKeys?.has(key))
+
   return {
     id: doc._id.toString(),
     orderCode: doc.orderCode,
     patientName: doc.patientName,
     testName: doc.testName,
     doctorName: doc.doctorName,
+    labId: doc.labId ? doc.labId.toString() : '',
+    labName: doc.labName || '',
     orderDate: doc.orderDate,
     priority: doc.priority,
-    status: doc.status,
+    status: hasPublishedReport ? 'Published' : doc.status,
+    hasPublishedReport,
     createdAt: doc.createdAt,
+  }
+}
+
+export async function getAvailableLabs(_req, res, next) {
+  try {
+    const labs = await User.find({
+      role: { $in: ['Lab', 'Lab Technician'] },
+      status: 'Active',
+    })
+      .select('fullName department hospitalName phone')
+      .sort({ fullName: 1 })
+      .lean()
+
+    return res.status(200).json({
+      success: true,
+      labs: labs.map((l) => ({
+        id: l._id.toString(),
+        name: l.fullName,
+        department: l.department || 'Pathology & Diagnostics',
+        hospitalName: l.hospitalName || 'Main Lab',
+        phone: l.phone || '',
+      })),
+    })
+  } catch (err) {
+    return next(err)
   }
 }
 
@@ -38,13 +72,42 @@ export async function getTestOrders(req, res, next) {
   try {
     const query = {}
     if (req.user?.role === 'Patient') {
-      const escapedName = (req.user.name || '').trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      const escapedName = (req.user.fullName || req.user.name || '')
+        .trim()
+        .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
       query.patientName = { $regex: new RegExp(`^${escapedName}$`, 'i') }
+    } else if (
+      req.user?.role === 'Lab' ||
+      req.user?.role === 'Lab Technician'
+    ) {
+      const escapedLab = (req.user.fullName || '')
+        .trim()
+        .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      query.$or = [
+        { labId: req.user._id },
+        { labName: '' },
+        { labName: { $exists: false } },
+        ...(escapedLab
+          ? [{ labName: { $regex: new RegExp(`^${escapedLab}$`, 'i') } }]
+          : []),
+      ]
     }
-    const docs = await TestOrder.find(query).sort({ createdAt: -1 })
+
+    const [docs, publishedReports] = await Promise.all([
+      TestOrder.find(query).sort({ createdAt: -1 }),
+      LabReport.find({ status: 'Published' }, 'patientName testName').lean(),
+    ])
+
+    const publishedKeys = new Set(
+      publishedReports.map(
+        (r) =>
+          `${(r.patientName || '').trim().toLowerCase()}|${(r.testName || '').trim().toLowerCase()}`,
+      ),
+    )
+
     return res.status(200).json({
       success: true,
-      testOrders: docs.map(formatTestOrder),
+      testOrders: docs.map((d) => formatTestOrder(d, publishedKeys)),
     })
   } catch (err) {
     return next(err)
@@ -53,8 +116,16 @@ export async function getTestOrders(req, res, next) {
 
 export async function createTestOrder(req, res, next) {
   try {
-    const { patientName, testName, doctorName, orderDate, priority, status } =
-      req.body
+    const {
+      patientName,
+      testName,
+      doctorName,
+      labId,
+      labName,
+      orderDate,
+      priority,
+      status,
+    } = req.body
 
     if (!patientName?.trim() || !testName?.trim() || !doctorName?.trim()) {
       return res.status(400).json({
@@ -69,6 +140,8 @@ export async function createTestOrder(req, res, next) {
       patientName: patientName.trim(),
       testName: testName.trim(),
       doctorName: doctorName.trim(),
+      labId: labId || null,
+      labName: labName?.trim() || '',
       orderDate: orderDate || new Date().toISOString().slice(0, 10),
       priority: VALID_PRIORITIES.includes(priority) ? priority : 'Normal',
       status: VALID_STAGES.includes(status) ? status : 'Requested',
@@ -78,7 +151,7 @@ export async function createTestOrder(req, res, next) {
       eventType: 'TEST_ORDER_CREATED',
       actor: req.user?.fullName || created.doctorName,
       role: req.user?.role || 'Doctor',
-      action: `Ordered ${created.testName} (${created.orderCode}) for ${created.patientName}`,
+      action: `Ordered ${created.testName} (${created.orderCode}) for ${created.patientName}${created.labName ? ` → ${created.labName}` : ''}`,
       module: 'Test Orders',
       ipAddress: req.ip,
       severity: 'Info',

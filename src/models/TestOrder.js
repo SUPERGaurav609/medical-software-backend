@@ -24,6 +24,16 @@ const testOrderSchema = new mongoose.Schema(
       required: [true, 'Doctor name is required'],
       trim: true,
     },
+    labId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
+    labName: {
+      type: String,
+      default: '',
+      trim: true,
+    },
     orderDate: {
       type: String,
       required: true,
