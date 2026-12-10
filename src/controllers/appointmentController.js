@@ -250,17 +250,24 @@ export async function updateAppointment(req, res, next) {
       status,
     } = req.body
 
-    if (!patientName?.trim() || !doctorName?.trim() || !department?.trim()) {
+    const nextPatientName =
+      patientName !== undefined ? patientName.trim() : appt.patientName
+    const nextDoctorName =
+      doctorName !== undefined ? doctorName.trim() : appt.doctorName
+    const nextDepartment =
+      department !== undefined ? department.trim() : appt.department
+
+    if (!nextPatientName || !nextDoctorName || !nextDepartment) {
       return res.status(400).json({
         success: false,
         message: 'Patient name, doctor, and department are required',
       })
     }
 
-    appt.patientName = patientName.trim()
-    appt.phone = phone?.trim() || '+91 98250 00000'
-    appt.doctorName = doctorName.trim()
-    appt.department = department.trim()
+    appt.patientName = nextPatientName
+    if (phone !== undefined && phone.trim()) appt.phone = phone.trim()
+    appt.doctorName = nextDoctorName
+    appt.department = nextDepartment
     if (date) appt.date = date
     if (time?.trim()) appt.time = time.trim()
     if (['OPD', 'Follow-up', 'Emergency'].includes(type)) appt.type = type
