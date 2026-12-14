@@ -112,7 +112,7 @@ export async function getAppointments(req, res, next) {
         'name avatarUrl queueDelayMinutes queueStatusReason queueDate',
       ).lean(),
       Appointment.find(
-        { status: { $ne: 'Cancelled' } },
+        { status: { $in: ['Scheduled', 'Checked In'] } },
         'code doctorName date status createdAt',
       )
         .sort({ createdAt: 1 })
