@@ -27,9 +27,7 @@ function formatCredential(doc) {
 
 export async function getStaffCredentials(_req, res, next) {
   try {
-    const docs = await User.find({
-      role: { $ne: 'Patient' },
-    }).sort({ createdAt: -1 })
+    const docs = await User.find({}).sort({ createdAt: -1 })
 
     return res.status(200).json({
       success: true,
