@@ -1,4 +1,5 @@
 import { LabReport } from '../models/LabReport.js'
+import { TestOrder } from '../models/TestOrder.js'
 
 const VALID_SUMMARIES = ['Normal', 'Abnormal', 'Pending']
 const VALID_STATUSES = ['Draft', 'Published']
@@ -51,6 +52,46 @@ export async function getLabReports(req, res, next) {
       const escaped = req.user.fullName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
       filter.patientName = { $regex: new RegExp(`^${escaped}$`, 'i') }
       filter.status = 'Published'
+    } else if (req.user?.role === 'Doctor' && req.user.fullName) {
+      const escapedDoc = req.user.fullName
+        .trim()
+        .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      const docOrders = await TestOrder.find(
+        { doctorName: { $regex: new RegExp(`^${escapedDoc}$`, 'i') } },
+        'patientName testName',
+      ).lean()
+      if (docOrders.length === 0) {
+        return res.status(200).json({ success: true, labReports: [] })
+      }
+      filter.$or = docOrders.map((o) => ({
+        patientName: o.patientName,
+        testName: o.testName,
+      }))
+    } else if (
+      (req.user?.role === 'Lab' || req.user?.role === 'Lab Technician') &&
+      req.user.fullName
+    ) {
+      const escapedLab = req.user.fullName
+        .trim()
+        .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      const labOrders = await TestOrder.find(
+        {
+          $or: [
+            { labId: req.user._id },
+            { labName: '' },
+            { labName: { $exists: false } },
+            { labName: { $regex: new RegExp(`^${escapedLab}$`, 'i') } },
+          ],
+        },
+        'patientName testName',
+      ).lean()
+      filter.$or = [
+        { technician: { $regex: new RegExp(`^${escapedLab}$`, 'i') } },
+        ...labOrders.map((o) => ({
+          patientName: o.patientName,
+          testName: o.testName,
+        })),
+      ]
     }
     const docs = await LabReport.find(filter).sort({ createdAt: -1 })
     return res.status(200).json({

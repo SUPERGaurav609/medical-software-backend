@@ -1,6 +1,7 @@
 import bcrypt from 'bcryptjs'
 import fs from 'fs'
 import path from 'path'
+import { APP_ROLE_DEFAULT_PERMISSIONS } from '../middlewares/authMiddleware.js'
 import { Patient } from '../models/Patient.js'
 import { Role } from '../models/Role.js'
 import { User } from '../models/User.js'
@@ -132,7 +133,9 @@ export async function login(req, res, next) {
       const roleMatches =
         requestedRole === 'lab'
           ? userRole === 'lab' || userRole === 'lab technician'
-          : userRole === requestedRole
+          : requestedRole === 'reception'
+            ? userRole === 'reception' || userRole === 'receptionist'
+            : userRole === requestedRole
 
       if (!roleMatches) {
         return res.status(403).json({
@@ -179,8 +182,16 @@ export async function login(req, res, next) {
       severity: 'Info',
     })
 
+    const normalizedRole =
+      user.role === 'Lab Technician'
+        ? 'Lab'
+        : user.role === 'Receptionist'
+          ? 'Reception'
+          : user.role
     const roleDoc =
-      user.role !== 'Admin' && !user.permissions
+      user.role !== 'Admin' &&
+      !user.permissions &&
+      !APP_ROLE_DEFAULT_PERMISSIONS[normalizedRole]
         ? await Role.findOne({ name: user.role }).lean()
         : null
     const token = signToken(user)
@@ -190,7 +201,11 @@ export async function login(req, res, next) {
       token,
       user: {
         ...user.toSafeObject(),
-        permissions: user.permissions || roleDoc?.permissions || null,
+        permissions:
+          user.permissions ||
+          APP_ROLE_DEFAULT_PERMISSIONS[normalizedRole] ||
+          roleDoc?.permissions ||
+          null,
       },
     })
   } catch (err) {

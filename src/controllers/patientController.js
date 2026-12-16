@@ -42,9 +42,13 @@ async function generateUniqueUhid() {
   return `PAT-${Date.now().toString().slice(-5)}`
 }
 
-export async function getPatients(_req, res, next) {
+export async function getPatients(req, res, next) {
   try {
-    const docs = await Patient.find().sort({ createdAt: -1 })
+    const filter = {}
+    if (req.user?.role === 'Patient') {
+      filter.$or = [{ userId: req.user._id }, { email: req.user.email }]
+    }
+    const docs = await Patient.find(filter).sort({ createdAt: -1 })
     return res.status(200).json({
       success: true,
       patients: docs.map(formatPatient),

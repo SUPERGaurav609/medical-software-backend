@@ -3,8 +3,9 @@ import { env } from '../config/env.js'
 import { Role } from '../models/Role.js'
 import { User } from '../models/User.js'
 
-const APP_ROLE_DEFAULT_PERMISSIONS = {
+export const APP_ROLE_DEFAULT_PERMISSIONS = {
   Doctor: {
+    dashboard: { view: true, create: false, edit: false, delete: false },
     appointments: { view: true, create: false, edit: true, delete: false },
     patients: { view: true, create: false, edit: false, delete: false },
     consultations: { view: true, create: true, edit: true, delete: false },
@@ -13,8 +14,19 @@ const APP_ROLE_DEFAULT_PERMISSIONS = {
     'lab-reports': { view: true, create: false, edit: false, delete: false },
     'lab-catalog': { view: true, create: false, edit: false, delete: false },
     departments: { view: true, create: false, edit: false, delete: false },
+    doctors: { view: true, create: false, edit: false, delete: false },
+  },
+  Reception: {
+    dashboard: { view: true, create: false, edit: false, delete: false },
+    appointments: { view: true, create: true, edit: true, delete: false },
+    patients: { view: true, create: true, edit: true, delete: false },
+    doctors: { view: true, create: false, edit: false, delete: false },
+    departments: { view: true, create: false, edit: false, delete: false },
+    'test-orders': { view: true, create: true, edit: false, delete: false },
+    'lab-catalog': { view: true, create: false, edit: false, delete: false },
   },
   Patient: {
+    dashboard: { view: true, create: false, edit: false, delete: false },
     appointments: { view: true, create: true, edit: true, delete: false },
     doctors: { view: true, create: false, edit: false, delete: false },
     consultations: { view: true, create: false, edit: false, delete: false },
@@ -24,6 +36,7 @@ const APP_ROLE_DEFAULT_PERMISSIONS = {
     'test-orders': { view: true, create: true, edit: false, delete: false },
   },
   Lab: {
+    dashboard: { view: true, create: false, edit: false, delete: false },
     'test-orders': { view: true, create: true, edit: true, delete: false },
     'lab-reports': { view: true, create: true, edit: true, delete: false },
     'lab-catalog': { view: true, create: false, edit: false, delete: false },
@@ -74,7 +87,11 @@ export async function protect(req, res, next) {
         req.userPermissions = user.permissions
       } else {
         const normalizedRole =
-          user.role === 'Lab Technician' ? 'Lab' : user.role
+          user.role === 'Lab Technician'
+            ? 'Lab'
+            : user.role === 'Receptionist'
+              ? 'Reception'
+              : user.role
         if (APP_ROLE_DEFAULT_PERMISSIONS[normalizedRole]) {
           req.userPermissions = APP_ROLE_DEFAULT_PERMISSIONS[normalizedRole]
         } else {

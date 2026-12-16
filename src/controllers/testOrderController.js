@@ -80,6 +80,11 @@ export async function getTestOrders(req, res, next) {
         .trim()
         .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
       query.patientName = { $regex: new RegExp(`^${escapedName}$`, 'i') }
+    } else if (req.user?.role === 'Doctor' && req.user.fullName) {
+      const escapedDoc = req.user.fullName
+        .trim()
+        .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      query.doctorName = { $regex: new RegExp(`^${escapedDoc}$`, 'i') }
     } else if (
       req.user?.role === 'Lab' ||
       req.user?.role === 'Lab Technician'
